@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Advisor — LandVision AI</title>
+    <meta name="description" content="Find the best land investment in Noida & Greater Noida within your budget. AI-ranked recommendations by projected ROI.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script defer src="{{ url_for('static', filename='background.js') }}"></script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar scrolled" id="navbar">
+    <a href="/" class="nav-brand">
+        <div class="brand-icon">📊</div>
+        LandVision AI
+    </a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/budget" class="active">Budget Advisor</a>
+        <a href="/map">Map</a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="page-header">
+        <h1>💰 Smart Budget Advisor</h1>
+        <p>Set your budget and get AI-ranked investment recommendations with projected returns</p>
+    </div>
+
+    <div class="container">
+        <!-- Budget Controls -->
+        <div class="panel anim-fade-in">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-orange);"></span> Set Your Investment Parameters</h3>
+            </div>
+            <div class="budget-form">
+                <div class="form-group" style="flex: 2;">
+                    <label>💵 Maximum Budget</label>
+                    <input type="range" id="budget-slider" min="1000000" max="100000000" step="500000" value="10000000" oninput="updateBudget()">
+                    <div class="range-labels">
+                        <span>₹10 Lakhs</span>
+                        <span>₹5 Crore</span>
+                        <span>₹10 Crore</span>
+                    </div>
+                    <div class="budget-display" id="budget-display">₹1.0 Cr</div>
+                </div>
+                <div class="form-group">
+                    <label>🏠 Property Type</label>
+                    <select id="type-filter" onchange="fetchResults()">
+                        <option value="all">All Types</option>
+                        <option value="residential">Residential</option>
+                        <option value="commercial">Commercial</option>
+                        <option value="industrial">Industrial</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📍 City</label>
+                    <select id="city-filter" onchange="fetchResults()">
+                        <option value="all">Both Cities</option>
+                        <option value="noida">Noida</option>
+                        <option value="greater noida">Greater Noida</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 0 0 auto;">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-primary" onclick="fetchResults()">🔍 Find Plots</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="stats-grid" id="results-summary" style="display: none;">
+            <div class="stat-card anim-fade-in anim-delay-1">
+                <div class="stat-icon green">✅</div>
+                <div class="stat-value" id="res-count">—</div>
+                <div class="stat-label">Matching Properties</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-2">
+                <div class="stat-icon cyan">🏆</div>
+                <div class="stat-value" id="res-best-sector">—</div>
+                <div class="stat-label">Best ROI Sector</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-3">
+                <div class="stat-icon orange">📈</div>
+                <div class="stat-value" id="res-best-roi">—</div>
+                <div class="stat-label">Highest Projected ROI</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-4">
+                <div class="stat-icon purple">💎</div>
+                <div class="stat-value" id="res-avg-roi">—</div>
+                <div class="stat-label">Avg ROI (Matches)</div>
+            </div>
+        </div>
+
+        <!-- Comparison Chart -->
+        <div class="panel" id="comparison-panel" style="display: none;">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-green);"></span> Investment vs Projected Value Comparison</h3>
+            </div>
+            <div class="chart-container" style="height: 380px;">
+                <canvas id="chart-budget-compare"></canvas>
+            </div>
+        </div>
+
+        <!-- Recommendation Cards -->
+        <div id="no-results" style="display: none; text-align: center; padding: 60px 20px;">
+            <div style="font-size: 3rem; margin-bottom: 16px;">😔</div>
+            <h3 style="margin-bottom: 8px;">No matching properties found</h3>
+            <p style="color: var(--text-secondary);">Try increasing your budget or changing filters</p>
+        </div>
+
+        <div class="recommendation-grid" id="rec-grid">
+        </div>
+
+        <!-- ROI Projection Table -->
+        <div class="panel" id="projection-table-panel" style="display: none; margin-top: 24px;">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-cyan);"></span> Year-by-Year Price Projection</h3>
+            </div>
+            <div class="data-table-wrapper">
+                <table class="data-table" id="projection-table">
+                    <thead>
+                        <tr>
+                            <th>Sector</th>
+                            <th>City</th>
+                            <th>2026 (Now)</th>
+                            <th>2027*</th>
+                            <th>2028*</th>
+                            <th>2029*</th>
+                            <th>2030*</th>
+                            <th>2031*</th>
+                            <th>Total Profit</th>
+                            <th>ROI %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projection-body"></tbody>
+                </table>
+            </div>
+            <p style="margin-top: 12px; font-size: 0.75rem; color: var(--text-muted);">* Predicted prices per sqft using polynomial regression</p>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    DTI Project — Land Price Prediction & Investment Analysis © 2026
+</footer>
+
+<script>
+Chart.defaults.color = '#8b95b0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+let budgetChart = null;
+
+function formatInr(n) {
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(1) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + ' L';
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+
+function updateBudget() {
+    const val = parseInt(document.getElementById('budget-slider').value);
+    document.getElementById('budget-display').textContent = formatInr(val);
+}
+
+function getRoiClass(roi) {
+    if (roi > 70) return 'high';
+    if (roi > 40) return 'medium';
+    return 'low';
+}
+
+async function fetchResults() {
+    const budget = document.getElementById('budget-slider').value;
+    const type = document.getElementById('type-filter').value;
+    const city = document.getElementById('city-filter').value;
+
+    const url = `/api/budget-filter?budget=${budget}&type=${type}&city=${city}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    const results = data.results;
+    const grid = document.getElementById('rec-grid');
+    const noRes = document.getElementById('no-results');
+    const summary = document.getElementById('results-summary');
+    const compPanel = document.getElementById('comparison-panel');
+    const projPanel = document.getElementById('projection-table-panel');
+
+    if (results.length === 0) {
+        grid.innerHTML = '';
+        noRes.style.display = 'block';
+        summary.style.display = 'none';
+        compPanel.style.display = 'none';
+        projPanel.style.display = 'none';
+        return;
+    }
+
+    noRes.style.display = 'none';
+    summary.style.display = 'grid';
+    compPanel.style.display = 'block';
+    projPanel.style.display = 'block';
+
+    // Summary stats
+    document.getElementById('res-count').textContent = results.length;
+    document.getElementById('res-best-sector').textContent = results[0].sector;
+    document.getElementById('res-best-roi').textContent = results[0].roi_percent + '%';
+    const avgRoi = Math.round(results.reduce((a, b) => a + b.roi_percent, 0) / results.length * 10) / 10;
+    document.getElementById('res-avg-roi').textContent = avgRoi + '%';
+
+    // Recommendation cards
+    grid.innerHTML = '';
+    results.forEach((d, i) => {
+        const cityClass = d.city === 'Noida' ? 'noida' : 'greater-noida';
+        const roiWidth = Math.min(d.roi_percent, 120);
+        grid.innerHTML += `
+            <div class="rec-card anim-fade-in" style="animation-delay: ${i * 0.05}s;">
+                <div class="rec-rank">${i + 1}</div>
+                <div class="rec-sector">${d.sector}</div>
+                <div class="rec-city">
+                    <span class="city-badge ${cityClass}">${d.city}</span>
+                    <span class="type-badge ${d.type.toLowerCase()}" style="margin-left: 6px;">${d.type}</span>
+                </div>
+                <div class="rec-stats">
+                    <div class="rec-stat">
+                        <div class="rec-stat-label">Investment</div>
+                        <div class="rec-stat-value" style="color: var(--accent-blue);">${formatInr(d.total_investment_current)}</div>
+                    </div>
+                    <div class="rec-stat">
+                        <div class="rec-stat-label">Value 2031</div>
+                        <div class="rec-stat-value" style="color: var(--accent-cyan);">${formatInr(d.total_value_2031)}</div>
+                    </div>
+                    <div class="rec-stat">
+                        <div class="rec-stat-label">Profit</div>
+                        <div class="rec-stat-value" style="color: var(--accent-green);">${formatInr(d.projected_profit)}</div>
+                    </div>
+                    <div class="rec-stat">
+                        <div class="rec-stat-label">ROI</div>
+                        <div class="rec-stat-value ${getRoiClass(d.roi_percent)}">${d.roi_percent}%</div>
+                    </div>
+                </div>
+                <div class="rec-roi-bar">
+                    <div class="rec-roi-fill" style="width: ${roiWidth}%;"></div>
+                </div>
+                <div style="margin-top: 12px; display: flex; gap: 12px; font-size: 0.75rem; color: var(--text-muted);">
+                    <span>📐 ${d.area_sqft.toLocaleString()} sqft</span>
+                    <span>🚇 ${d.metro_distance_km}km</span>
+                    <span>✈️ ${d.airport_distance_km}km</span>
+                </div>
+            </div>
+        `;
+    });
+
+    // Comparison Chart
+    if (budgetChart) budgetChart.destroy();
+    const top12 = results.slice(0, 12);
+    budgetChart = new Chart(document.getElementById('chart-budget-compare'), {
+        type: 'bar',
+        data: {
+            labels: top12.map(d => d.sector),
+            datasets: [
+                {
+                    label: 'Current Investment',
+                    data: top12.map(d => d.total_investment_current),
+                    backgroundColor: 'rgba(79,143,255,0.6)',
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Projected Value 2031',
+                    data: top12.map(d => d.total_value_2031),
+                    backgroundColor: 'rgba(16,185,129,0.6)',
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Projected Profit',
+                    data: top12.map(d => d.projected_profit),
+                    backgroundColor: 'rgba(245,158,11,0.5)',
+                    borderRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { usePointStyle: true, pointStyle: 'circle', padding: 16 } },
+                tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + formatInr(ctx.raw) } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 35 } },
+                y: {
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: {
+                        callback: v => {
+                            if (v >= 10000000) return '₹' + (v / 10000000).toFixed(0) + 'Cr';
+                            if (v >= 100000) return '₹' + (v / 100000).toFixed(0) + 'L';
+                            return '₹' + v;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Projection Table
+    const projBody = document.getElementById('projection-body');
+    projBody.innerHTML = '';
+    results.forEach((d, idx) => {
+        const cityClass = d.city === 'Noida' ? 'noida' : 'greater-noida';
+        projBody.innerHTML += `
+            <tr style="animation: fadeIn 0.3s ease ${idx * 0.03}s forwards; opacity: 0;">
+                <td class="sector-name">${d.sector}</td>
+                <td><span class="city-badge ${cityClass}">${d.city}</span></td>
+                <td style="font-weight:600;">₹${d.current_price_sqft.toLocaleString('en-IN')}</td>
+                <td>₹${(d.predicted_prices['2027'] || 0).toLocaleString('en-IN')}</td>
+                <td>₹${(d.predicted_prices['2028'] || 0).toLocaleString('en-IN')}</td>
+                <td>₹${(d.predicted_prices['2029'] || 0).toLocaleString('en-IN')}</td>
+                <td>₹${(d.predicted_prices['2030'] || 0).toLocaleString('en-IN')}</td>
+                <td style="color: var(--accent-cyan); font-weight:700;">₹${(d.predicted_prices['2031'] || 0).toLocaleString('en-IN')}</td>
+                <td style="color: var(--accent-green); font-weight:700;">${formatInr(d.projected_profit)}</td>
+                <td><span class="roi-value ${getRoiClass(d.roi_percent)}" style="font-size:0.95rem;">${d.roi_percent}%</span></td>
+            </tr>
+        `;
+    });
+}
+
+// Init with default
+updateBudget();
+fetchResults();
+</script>
+</body>
+</html>

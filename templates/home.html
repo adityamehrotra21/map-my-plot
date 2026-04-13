@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LandVision AI — Noida & Greater Noida Property Analytics</title>
+    <meta name="description" content="AI-powered land price prediction and investment analysis for Noida & Greater Noida. Find the best plots budget-wise with projected ROI.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='background.js') }}"></script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+    <div class="nav-brand">
+        <div class="brand-icon">📊</div>
+        LandVision AI
+    </div>
+    <div class="nav-links">
+        <a href="/" class="active">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/budget">Budget Advisor</a>
+        <a href="/map">Map</a>
+        <a href="/login" class="btn btn-sm btn-primary">Login</a>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">🔴 Live Market Data — April 2026</div>
+        <h1>Smart Land<br>Investment in <span>Noida</span></h1>
+        <p class="hero-subtitle">
+            AI-powered price predictions, budget-wise recommendations, and ROI analysis 
+            for 40+ sectors across Noida & Greater Noida.
+        </p>
+        <div class="hero-cta">
+            <a href="/dashboard" class="btn btn-primary">📈 Explore Dashboard</a>
+            <a href="/budget" class="btn btn-ghost">💰 Budget Advisor</a>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<div class="container" style="margin-top: -40px;">
+    <div class="stats-grid">
+        <div class="stat-card anim-fade-in anim-delay-1">
+            <div class="stat-icon blue">📊</div>
+            <div class="stat-value">40+</div>
+            <div class="stat-label">Sectors Analyzed</div>
+        </div>
+        <div class="stat-card anim-fade-in anim-delay-2">
+            <div class="stat-icon green">📈</div>
+            <div class="stat-value">5 Year</div>
+            <div class="stat-label">Price Predictions</div>
+        </div>
+        <div class="stat-card anim-fade-in anim-delay-3">
+            <div class="stat-icon purple">🎯</div>
+            <div class="stat-value">AI</div>
+            <div class="stat-label">ROI Optimizer</div>
+        </div>
+        <div class="stat-card anim-fade-in anim-delay-4">
+            <div class="stat-icon orange">🗺️</div>
+            <div class="stat-value">Live</div>
+            <div class="stat-label">Map Integration</div>
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="panel anim-fade-in anim-delay-5">
+        <div class="panel-header">
+            <h2 class="panel-title"><span class="dot"></span> How It Works</h2>
+        </div>
+        <div class="stats-grid">
+            <div style="padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 12px;">1️⃣</div>
+                <h3 style="margin-bottom: 8px; font-weight: 700;">Real Data</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Historical land prices from 2020–2026 across Noida & Greater Noida sectors, covering residential, commercial & industrial plots.
+                </p>
+            </div>
+            <div style="padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 12px;">2️⃣</div>
+                <h3 style="margin-bottom: 8px; font-weight: 700;">AI Prediction</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Polynomial regression models forecast prices for 2027–2031, considering growth trends, metro proximity & airport impact.
+                </p>
+            </div>
+            <div style="padding: 20px;">
+                <div style="font-size: 2rem; margin-bottom: 12px;">3️⃣</div>
+                <h3 style="margin-bottom: 8px; font-weight: 700;">Smart Advice</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Get budget-filtered recommendations ranked by projected ROI, so you know exactly where to invest for maximum returns.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    DTI Project — Land Price Prediction & Investment Analysis © 2026
+</footer>
+
+<script>
+    // Navbar scroll effect
+    window.addEventListener('scroll', () => {
+        document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — LandVision AI</title>
+    <meta name="description" content="Real-time land price dashboard for Noida & Greater Noida with price trends, ROI analysis, and market comparisons.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script defer src="{{ url_for('static', filename='background.js') }}"></script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar scrolled" id="navbar">
+    <a href="/" class="nav-brand">
+        <div class="brand-icon">📊</div>
+        LandVision AI
+    </a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/dashboard" class="active">Dashboard</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/budget">Budget Advisor</a>
+        <a href="/map">Map</a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="page-header">
+        <h1>📊 Market Dashboard</h1>
+        <p>Live price analytics across Noida & Greater Noida — Data as of April 2026</p>
+    </div>
+
+    <div class="container">
+        <!-- Summary Stats -->
+        <div class="stats-grid" id="summary-stats">
+            <div class="stat-card anim-fade-in anim-delay-1">
+                <div class="stat-icon blue">🏘️</div>
+                <div class="stat-value" id="stat-sectors">—</div>
+                <div class="stat-label">Total Sectors</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-2">
+                <div class="stat-icon cyan">💎</div>
+                <div class="stat-value" id="stat-noida-avg">—</div>
+                <div class="stat-label">Avg Price/sqft (Noida)</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-3">
+                <div class="stat-icon purple">💎</div>
+                <div class="stat-value" id="stat-gnoida-avg">—</div>
+                <div class="stat-label">Avg Price/sqft (Gr. Noida)</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-4">
+                <div class="stat-icon green">📈</div>
+                <div class="stat-value" id="stat-avg-roi">—</div>
+                <div class="stat-label">Avg Projected ROI</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-5">
+                <div class="stat-icon orange">🏆</div>
+                <div class="stat-value" id="stat-top-sector">—</div>
+                <div class="stat-label">Highest Growth Sector</div>
+                <div class="stat-change up" id="stat-top-cagr">—</div>
+            </div>
+            <div class="stat-card anim-fade-in anim-delay-6">
+                <div class="stat-icon pink">🏷️</div>
+                <div class="stat-value" id="stat-cheapest">—</div>
+                <div class="stat-label">Most Affordable Sector</div>
+            </div>
+        </div>
+
+        <!-- City Comparison -->
+        <div class="comparison-grid">
+            <div class="comparison-card" style="border-left: 3px solid var(--accent-blue);">
+                <div class="comparison-city" style="color: var(--accent-blue);">Noida</div>
+                <div class="comparison-label">Premium NCR Location</div>
+                <div class="comparison-avg" id="comp-noida-price" style="color: var(--accent-cyan);">—</div>
+                <div class="comparison-label">Avg ₹/sqft (2026)</div>
+                <div style="margin-top: 16px; height: 180px;">
+                    <canvas id="chart-noida-trend"></canvas>
+                </div>
+            </div>
+            <div class="comparison-card" style="border-left: 3px solid var(--accent-purple);">
+                <div class="comparison-city" style="color: var(--accent-purple);">Greater Noida</div>
+                <div class="comparison-label">High Growth Corridor</div>
+                <div class="comparison-avg" id="comp-gnoida-price" style="color: var(--accent-cyan);">—</div>
+                <div class="comparison-label">Avg ₹/sqft (2026)</div>
+                <div style="margin-top: 16px; height: 180px;">
+                    <canvas id="chart-gnoida-trend"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title"><span class="dot"></span> Current Price Comparison (₹/sqft)</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-bar-prices"></canvas>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title"><span class="dot" style="background: var(--accent-green);"></span> Projected ROI % (2026→2031)</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-roi"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Returns -->
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-orange);"></span> Top 10 Sectors by Projected Growth</h3>
+            </div>
+            <div class="chart-container" style="height: 400px;">
+                <canvas id="chart-top-growth"></canvas>
+            </div>
+        </div>
+
+        <!-- Property Type Distribution -->
+        <div class="charts-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title"><span class="dot" style="background: var(--accent-pink);"></span> Property Type Distribution</h3>
+                </div>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="chart-type-dist"></canvas>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title"><span class="dot" style="background: var(--accent-purple);"></span> Price vs Metro Distance</h3>
+                </div>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="chart-metro-scatter"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    DTI Project — Land Price Prediction & Investment Analysis © 2026
+</footer>
+
+<script>
+// ─── Chart Configuration ────────────────────────────────────────────────────
+Chart.defaults.color = '#8b95b0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+const COLORS = {
+    blue: '#4f8fff',
+    cyan: '#00d4ff',
+    purple: '#8b5cf6',
+    green: '#10b981',
+    orange: '#f59e0b',
+    red: '#ef4444',
+    pink: '#ec4899',
+};
+
+function formatInr(num) {
+    if (num >= 10000000) return '₹' + (num / 10000000).toFixed(1) + ' Cr';
+    if (num >= 100000) return '₹' + (num / 100000).toFixed(1) + ' L';
+    return '₹' + num.toLocaleString('en-IN');
+}
+
+// ─── Fetch data and render ──────────────────────────────────────────────────
+async function init() {
+    const [summaryRes, dataRes, topRes] = await Promise.all([
+        fetch('/api/summary'),
+        fetch('/api/data'),
+        fetch('/api/top-returns')
+    ]);
+
+    const summary = await summaryRes.json();
+    const allData = await dataRes.json();
+    const topData = await topRes.json();
+
+    // ── Summary Stats ──
+    document.getElementById('stat-sectors').textContent = summary.total_sectors;
+    document.getElementById('stat-noida-avg').textContent = '₹' + summary.avg_price_noida.toLocaleString('en-IN');
+    document.getElementById('stat-gnoida-avg').textContent = '₹' + summary.avg_price_gnoida.toLocaleString('en-IN');
+    document.getElementById('stat-avg-roi').textContent = summary.avg_roi + '%';
+    document.getElementById('stat-top-sector').textContent = summary.top_sector;
+    document.getElementById('stat-top-cagr').textContent = '↑ ' + summary.top_sector_cagr + '% CAGR';
+    document.getElementById('stat-cheapest').textContent = summary.cheapest_sector;
+    document.getElementById('comp-noida-price').textContent = '₹' + summary.avg_price_noida.toLocaleString('en-IN');
+    document.getElementById('comp-gnoida-price').textContent = '₹' + summary.avg_price_gnoida.toLocaleString('en-IN');
+
+    // ── City Trend Charts ──
+    const noidaData = allData.filter(d => d.city === 'Noida');
+    const gnoidaData = allData.filter(d => d.city === 'Greater Noida');
+
+    function avgByYear(data, years) {
+        return years.map(y => {
+            const vals = data.map(d => d.historical_prices[String(y)] || 0).filter(v => v > 0);
+            return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        });
+    }
+
+    const years = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
+    const futureYears = [2027, 2028, 2029, 2030, 2031];
+    const allYears = [...years, ...futureYears];
+
+    function avgPredByYear(data, futYears) {
+        return futYears.map(y => {
+            const vals = data.map(d => d.predicted_prices[String(y)] || 0).filter(v => v > 0);
+            return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        });
+    }
+
+    const noidaHist = avgByYear(noidaData, years);
+    const noidaPred = avgPredByYear(noidaData, futureYears);
+    const gnoidaHist = avgByYear(gnoidaData, years);
+    const gnoidaPred = avgPredByYear(gnoidaData, futureYears);
+
+    // Noida trend
+    new Chart(document.getElementById('chart-noida-trend'), {
+        type: 'line',
+        data: {
+            labels: allYears,
+            datasets: [{
+                data: [...noidaHist, ...noidaPred],
+                borderColor: COLORS.blue,
+                backgroundColor: 'rgba(79,143,255,0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                borderWidth: 2,
+                segment: {
+                    borderDash: ctx => ctx.p0DataIndex >= 6 ? [5, 3] : undefined,
+                }
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 9 }, callback: v => '₹' + v } }
+            }
+        }
+    });
+
+    // Greater Noida trend
+    new Chart(document.getElementById('chart-gnoida-trend'), {
+        type: 'line',
+        data: {
+            labels: allYears,
+            datasets: [{
+                data: [...gnoidaHist, ...gnoidaPred],
+                borderColor: COLORS.purple,
+                backgroundColor: 'rgba(139,92,246,0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                borderWidth: 2,
+                segment: {
+                    borderDash: ctx => ctx.p0DataIndex >= 6 ? [5, 3] : undefined,
+                }
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 9 }, callback: v => '₹' + v } }
+            }
+        }
+    });
+
+    // ── Bar Chart — Current Prices ──
+    const top20 = allData.sort((a, b) => b.current_price_sqft - a.current_price_sqft).slice(0, 20);
+    new Chart(document.getElementById('chart-bar-prices'), {
+        type: 'bar',
+        data: {
+            labels: top20.map(d => d.sector),
+            datasets: [{
+                data: top20.map(d => d.current_price_sqft),
+                backgroundColor: top20.map(d => d.city === 'Noida' ? 'rgba(79,143,255,0.7)' : 'rgba(139,92,246,0.7)'),
+                borderRadius: 4,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => '₹' + ctx.raw.toLocaleString('en-IN') + '/sqft' } }
+            },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '₹' + v } },
+                y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+            }
+        }
+    });
+
+    // ── ROI Chart ──
+    const roiSorted = [...allData].sort((a, b) => b.roi_percent - a.roi_percent).slice(0, 15);
+    new Chart(document.getElementById('chart-roi'), {
+        type: 'bar',
+        data: {
+            labels: roiSorted.map(d => d.sector),
+            datasets: [{
+                data: roiSorted.map(d => d.roi_percent),
+                backgroundColor: roiSorted.map(d => {
+                    if (d.roi_percent > 80) return 'rgba(16,185,129,0.7)';
+                    if (d.roi_percent > 50) return 'rgba(245,158,11,0.7)';
+                    return 'rgba(239,68,68,0.7)';
+                }),
+                borderRadius: 4,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ctx.raw + '% ROI' } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 45 } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } }
+            }
+        }
+    });
+
+    // ── Top 10 Growth ──
+    new Chart(document.getElementById('chart-top-growth'), {
+        type: 'bar',
+        data: {
+            labels: topData.map(d => d.sector + ' (' + d.city + ')'),
+            datasets: [
+                {
+                    label: 'Current ₹/sqft',
+                    data: topData.map(d => d.current_price_sqft),
+                    backgroundColor: 'rgba(79,143,255,0.6)',
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Predicted 2031 ₹/sqft',
+                    data: topData.map(d => d.predicted_prices['2031']),
+                    backgroundColor: 'rgba(16,185,129,0.6)',
+                    borderRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { usePointStyle: true, pointStyle: 'circle', padding: 20 } },
+                tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ₹' + ctx.raw.toLocaleString('en-IN') } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 35 } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '₹' + v } }
+            }
+        }
+    });
+
+    // ── Property Type Distribution ──
+    const typeCount = {};
+    allData.forEach(d => { typeCount[d.type] = (typeCount[d.type] || 0) + 1; });
+    new Chart(document.getElementById('chart-type-dist'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(typeCount),
+            datasets: [{
+                data: Object.values(typeCount),
+                backgroundColor: [COLORS.green, COLORS.orange, COLORS.pink],
+                borderWidth: 0,
+                spacing: 3,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16 } }
+            }
+        }
+    });
+
+    // ── Metro Distance Scatter ──
+    new Chart(document.getElementById('chart-metro-scatter'), {
+        type: 'scatter',
+        data: {
+            datasets: [
+                {
+                    label: 'Noida',
+                    data: noidaData.map(d => ({ x: d.metro_distance_km, y: d.current_price_sqft })),
+                    backgroundColor: 'rgba(79,143,255,0.7)',
+                    pointRadius: 6,
+                    pointHoverRadius: 9,
+                },
+                {
+                    label: 'Greater Noida',
+                    data: gnoidaData.map(d => ({ x: d.metro_distance_km, y: d.current_price_sqft })),
+                    backgroundColor: 'rgba(139,92,246,0.7)',
+                    pointRadius: 6,
+                    pointHoverRadius: 9,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { usePointStyle: true, pointStyle: 'circle', padding: 16 } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => `${ctx.dataset.label}: ${ctx.raw.x}km → ₹${ctx.raw.y}/sqft`
+                    }
+                }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Distance to Metro (km)' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { title: { display: true, text: '₹/sqft' }, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '₹' + v } }
+            }
+        }
+    });
+}
+
+init();
+</script>
+</body>
+</html>

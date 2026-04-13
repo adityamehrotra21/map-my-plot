@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sector Analysis — LandVision AI</title>
+    <meta name="description" content="Detailed sector-wise analysis with historical prices, predictions, and investment metrics for Noida & Greater Noida.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script defer src="{{ url_for('static', filename='background.js') }}"></script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar scrolled" id="navbar">
+    <a href="/" class="nav-brand">
+        <div class="brand-icon">📊</div>
+        LandVision AI
+    </a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/analysis" class="active">Analysis</a>
+        <a href="/budget">Budget Advisor</a>
+        <a href="/map">Map</a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="page-header">
+        <h1>🔍 Sector-Wise Deep Analysis</h1>
+        <p>Complete data table with historical prices, predicted values, CAGR & ROI for every sector</p>
+    </div>
+
+    <div class="container">
+        <!-- Filters -->
+        <div class="filters-bar" id="filters">
+            <button class="filter-chip active" data-filter="all" onclick="applyFilter('all', this)">All Sectors</button>
+            <button class="filter-chip" data-filter="noida" onclick="applyFilter('noida', this)">Noida</button>
+            <button class="filter-chip" data-filter="greater noida" onclick="applyFilter('greater noida', this)">Greater Noida</button>
+            <button class="filter-chip" data-filter="residential" onclick="applyFilter('residential', this)">Residential</button>
+            <button class="filter-chip" data-filter="commercial" onclick="applyFilter('commercial', this)">Commercial</button>
+            <button class="filter-chip" data-filter="industrial" onclick="applyFilter('industrial', this)">Industrial</button>
+        </div>
+
+        <!-- Sector Detail Chart -->
+        <div class="panel" id="sector-detail-panel" style="display: none;">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot"></span> <span id="detail-sector-name">—</span> — Price Trajectory</h3>
+                <button class="btn btn-sm btn-ghost" onclick="closeSectorDetail()">✕ Close</button>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-container" style="height: 320px;">
+                    <canvas id="chart-sector-detail"></canvas>
+                </div>
+                <div>
+                    <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="stat-card">
+                            <div class="stat-icon green">📈</div>
+                            <div class="stat-value" id="detail-cagr">—</div>
+                            <div class="stat-label">Historical CAGR (6yr)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon cyan">🔮</div>
+                            <div class="stat-value" id="detail-projected-cagr">—</div>
+                            <div class="stat-label">Projected CAGR (5yr)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange">💰</div>
+                            <div class="stat-value" id="detail-investment">—</div>
+                            <div class="stat-label">Total Investment Today</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple">🎯</div>
+                            <div class="stat-value" id="detail-value-2031">—</div>
+                            <div class="stat-label">Projected Value 2031</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="margin-top: 16px; text-align: center;">
+                        <div class="stat-label" style="margin-bottom: 8px;">Projected Profit</div>
+                        <div class="stat-value" id="detail-profit" style="font-size: 2rem; color: var(--accent-green);">—</div>
+                        <div class="stat-change up" id="detail-roi-badge">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-purple);"></span> Complete Sector Data</h3>
+                <span style="font-size: 0.82rem; color: var(--text-muted);" id="result-count">Loading...</span>
+            </div>
+            <div class="data-table-wrapper">
+                <table class="data-table" id="analysis-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">Sector ↕</th>
+                            <th onclick="sortTable(1)">City ↕</th>
+                            <th onclick="sortTable(2)">Type ↕</th>
+                            <th onclick="sortTable(3)">Area (sqft) ↕</th>
+                            <th onclick="sortTable(4)">₹/sqft 2020 ↕</th>
+                            <th onclick="sortTable(5)">₹/sqft 2026 ↕</th>
+                            <th onclick="sortTable(6)">₹/sqft 2031* ↕</th>
+                            <th onclick="sortTable(7)">6yr CAGR ↕</th>
+                            <th onclick="sortTable(8)">5yr CAGR* ↕</th>
+                            <th onclick="sortTable(9)">ROI %* ↕</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin-top: 16px; font-size: 0.75rem; color: var(--text-muted);">* Predicted values based on polynomial regression model</p>
+        </div>
+
+        <!-- Growth Heatmap -->
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-green);"></span> Year-over-Year Growth Rates</h3>
+            </div>
+            <div class="chart-container" style="height: 450px;">
+                <canvas id="chart-yoy-growth"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    DTI Project — Land Price Prediction & Investment Analysis © 2026
+</footer>
+
+<script>
+Chart.defaults.color = '#8b95b0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+let allData = [];
+let sectorChart = null;
+let currentSort = { col: -1, asc: true };
+
+function formatInr(n) {
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(1) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + ' L';
+    return '₹' + n.toLocaleString('en-IN');
+}
+
+function getRoiClass(roi) {
+    if (roi > 70) return 'high';
+    if (roi > 40) return 'medium';
+    return 'low';
+}
+
+function renderTable(data) {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+    document.getElementById('result-count').textContent = data.length + ' sectors found';
+
+    data.forEach((d, idx) => {
+        const price2020 = d.historical_prices['2020'];
+        const pred2031 = d.predicted_prices['2031'];
+        const cityClass = d.city === 'Noida' ? 'noida' : 'greater-noida';
+        const typeClass = d.type.toLowerCase();
+
+        tbody.innerHTML += `
+            <tr style="animation: fadeIn 0.3s ease ${idx * 0.03}s forwards; opacity: 0;">
+                <td class="sector-name">${d.sector}</td>
+                <td><span class="city-badge ${cityClass}">${d.city}</span></td>
+                <td><span class="type-badge ${typeClass}">${d.type}</span></td>
+                <td>${d.area_sqft.toLocaleString()}</td>
+                <td>₹${price2020.toLocaleString('en-IN')}</td>
+                <td style="font-weight:600;">₹${d.current_price_sqft.toLocaleString('en-IN')}</td>
+                <td style="color: var(--accent-cyan); font-weight:600;">₹${pred2031.toLocaleString('en-IN')}</td>
+                <td><span class="roi-value ${getRoiClass(d.cagr_6yr * 5)}">${d.cagr_6yr}%</span></td>
+                <td><span class="roi-value ${getRoiClass(d.projected_cagr_5yr * 5)}">${d.projected_cagr_5yr}%</span></td>
+                <td><span class="roi-value ${getRoiClass(d.roi_percent)}" style="font-size:0.95rem;">${d.roi_percent}%</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="showSectorDetail('${d.sector}')">📊 View</button></td>
+            </tr>
+        `;
+    });
+}
+
+function applyFilter(filter, btn) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+
+    let filtered = allData;
+    if (filter !== 'all') {
+        filtered = allData.filter(d =>
+            d.city.toLowerCase() === filter ||
+            d.type.toLowerCase() === filter
+        );
+    }
+    renderTable(filtered);
+}
+
+function sortTable(colIdx) {
+    if (currentSort.col === colIdx) {
+        currentSort.asc = !currentSort.asc;
+    } else {
+        currentSort.col = colIdx;
+        currentSort.asc = true;
+    }
+
+    const keys = ['sector', 'city', 'type', 'area_sqft', '_p2020', 'current_price_sqft', '_p2031', 'cagr_6yr', 'projected_cagr_5yr', 'roi_percent'];
+    const key = keys[colIdx];
+    const dir = currentSort.asc ? 1 : -1;
+
+    const activeFilter = document.querySelector('.filter-chip.active').dataset.filter;
+    let data = activeFilter === 'all' ? [...allData] : allData.filter(d => d.city.toLowerCase() === activeFilter || d.type.toLowerCase() === activeFilter);
+
+    data.sort((a, b) => {
+        let va, vb;
+        if (key === '_p2020') { va = a.historical_prices['2020']; vb = b.historical_prices['2020']; }
+        else if (key === '_p2031') { va = a.predicted_prices['2031']; vb = b.predicted_prices['2031']; }
+        else { va = a[key]; vb = b[key]; }
+
+        if (typeof va === 'string') return dir * va.localeCompare(vb);
+        return dir * (va - vb);
+    });
+
+    renderTable(data);
+}
+
+function showSectorDetail(sectorName) {
+    const d = allData.find(x => x.sector === sectorName);
+    if (!d) return;
+
+    const panel = document.getElementById('sector-detail-panel');
+    panel.style.display = 'block';
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    document.getElementById('detail-sector-name').textContent = d.sector + ' — ' + d.city;
+    document.getElementById('detail-cagr').textContent = d.cagr_6yr + '%';
+    document.getElementById('detail-projected-cagr').textContent = d.projected_cagr_5yr + '%';
+    document.getElementById('detail-investment').textContent = formatInr(d.total_investment_current);
+    document.getElementById('detail-value-2031').textContent = formatInr(d.total_value_2031);
+    document.getElementById('detail-profit').textContent = formatInr(d.projected_profit);
+    document.getElementById('detail-roi-badge').textContent = '↑ ' + d.roi_percent + '% ROI';
+
+    // Chart
+    const years = Object.keys(d.historical_prices).map(Number);
+    const futureYrs = Object.keys(d.predicted_prices).map(Number);
+    const allYears = [...years, ...futureYrs];
+    const histVals = years.map(y => d.historical_prices[String(y)]);
+    const predVals = futureYrs.map(y => d.predicted_prices[String(y)]);
+
+    if (sectorChart) sectorChart.destroy();
+
+    sectorChart = new Chart(document.getElementById('chart-sector-detail'), {
+        type: 'line',
+        data: {
+            labels: allYears,
+            datasets: [
+                {
+                    label: 'Historical Price',
+                    data: [...histVals, ...Array(futureYrs.length).fill(null)],
+                    borderColor: '#4f8fff',
+                    backgroundColor: 'rgba(79,143,255,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    borderWidth: 2.5,
+                },
+                {
+                    label: 'Predicted Price',
+                    data: [...Array(years.length - 1).fill(null), histVals[histVals.length - 1], ...predVals],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16,185,129,0.08)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    borderWidth: 2.5,
+                    borderDash: [6, 3],
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: { labels: { usePointStyle: true, pointStyle: 'circle', padding: 20 } },
+                tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ₹' + (ctx.raw || 0).toLocaleString('en-IN') + '/sqft' } }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => '₹' + v.toLocaleString('en-IN') }
+                }
+            }
+        }
+    });
+}
+
+function closeSectorDetail() {
+    document.getElementById('sector-detail-panel').style.display = 'none';
+}
+
+// ── YoY Growth Chart ──
+function renderYoYChart(data) {
+    const sectors = data.slice(0, 12).map(d => d.sector);
+    const years = [2021, 2022, 2023, 2024, 2025, 2026];
+    const colors = ['#4f8fff', '#8b5cf6', '#00d4ff', '#10b981', '#f59e0b', '#ec4899'];
+
+    const datasets = years.map((yr, i) => ({
+        label: String(yr),
+        data: sectors.map(sec => {
+            const d = data.find(x => x.sector === sec);
+            const prev = d.historical_prices[String(yr - 1)];
+            const curr = d.historical_prices[String(yr)];
+            return prev ? Math.round(((curr - prev) / prev) * 100 * 10) / 10 : 0;
+        }),
+        backgroundColor: colors[i] + 'aa',
+        borderRadius: 3,
+    }));
+
+    new Chart(document.getElementById('chart-yoy-growth'), {
+        type: 'bar',
+        data: { labels: sectors, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+                tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.raw + '%' } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 40 } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } }
+            }
+        }
+    });
+}
+
+// ── Init ──
+async function init() {
+    const res = await fetch('/api/data');
+    allData = await res.json();
+    renderTable(allData);
+    renderYoYChart(allData);
+}
+
+init();
+</script>
+</body>
+</html>

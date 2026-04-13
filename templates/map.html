@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map View — LandVision AI</title>
+    <meta name="description" content="Interactive map of Noida & Greater Noida with sector locations and key landmarks.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='background.js') }}"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #leaflet-map {
+            width: 100%;
+            height: 70vh;
+            border-radius: 16px;
+            z-index: 2;
+        }
+        .leaflet-popup-content-wrapper {
+            background: rgba(15, 20, 40, 0.95) !important;
+            color: #e8ecf4 !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+            backdrop-filter: blur(12px) !important;
+        }
+        .leaflet-popup-tip {
+            background: rgba(15, 20, 40, 0.95) !important;
+        }
+        .leaflet-popup-content {
+            margin: 16px !important;
+            font-family: 'Inter', sans-serif !important;
+            line-height: 1.6 !important;
+        }
+        .popup-sector { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+        .popup-city { font-size: 0.82rem; color: #8b95b0; margin-bottom: 10px; }
+        .popup-price { font-size: 1.3rem; font-weight: 800; color: #00d4ff; font-family: 'JetBrains Mono', monospace; }
+        .popup-row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 0.82rem; }
+        .popup-label { color: #8b95b0; }
+        .popup-val { font-weight: 600; }
+        .popup-roi { color: #10b981; font-weight: 700; font-size: 1rem; }
+        .map-legend {
+            display: flex; gap: 20px; justify-content: center;
+            flex-wrap: wrap; margin-top: 20px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-secondary); }
+        .legend-dot { width: 14px; height: 14px; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar scrolled" id="navbar">
+    <a href="/" class="nav-brand">
+        <div class="brand-icon">📊</div>
+        LandVision AI
+    </a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/budget">Budget Advisor</a>
+        <a href="/map" class="active">Map</a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="page-header">
+        <h1>🗺️ Interactive Property Map</h1>
+        <p>Visualize sector locations with price data — Dot size reflects price level, color reflects ROI potential</p>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+            <div id="leaflet-map"></div>
+            <div class="map-legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #10b981;"></div>
+                    High ROI (&gt;70%)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #f59e0b;"></div>
+                    Medium ROI (40-70%)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #ef4444;"></div>
+                    Lower ROI (&lt;40%)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #4f8fff; width: 20px; height: 20px;"></div>
+                    Larger = Higher Price
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats for Map -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon green">📍</div>
+                <div class="stat-value" id="map-total">—</div>
+                <div class="stat-label">Locations Mapped</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">🏢</div>
+                <div class="stat-value" id="map-noida">—</div>
+                <div class="stat-label">Noida Sectors</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">🌆</div>
+                <div class="stat-value" id="map-gnoida">—</div>
+                <div class="stat-label">Greater Noida Sectors</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">✈️</div>
+                <div class="stat-value">Jewar</div>
+                <div class="stat-label">Intl Airport (Coming)</div>
+            </div>
+        </div>
+
+        <!-- Sector locations reference -->
+        <div class="panel">
+            <div class="panel-header">
+                <h3 class="panel-title"><span class="dot" style="background: var(--accent-cyan);"></span> Key Landmarks</h3>
+            </div>
+            <div class="stats-grid" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+                <div class="stat-card" style="text-align: center;">
+                    <div style="font-size: 1.5rem; margin-bottom: 8px;">🚇</div>
+                    <div style="font-weight: 600; margin-bottom: 4px;">Aqua Line Metro</div>
+                    <div style="font-size: 0.82rem; color: var(--text-secondary);">Connecting Noida to Greater Noida</div>
+                </div>
+                <div class="stat-card" style="text-align: center;">
+                    <div style="font-size: 1.5rem; margin-bottom: 8px;">✈️</div>
+                    <div style="font-weight: 600; margin-bottom: 4px;">Jewar International Airport</div>
+                    <div style="font-size: 0.82rem; color: var(--text-secondary);">Major growth catalyst</div>
+                </div>
+                <div class="stat-card" style="text-align: center;">
+                    <div style="font-size: 1.5rem; margin-bottom: 8px;">🛣️</div>
+                    <div style="font-weight: 600; margin-bottom: 4px;">Yamuna Expressway</div>
+                    <div style="font-size: 0.82rem; color: var(--text-secondary);">High growth corridor</div>
+                </div>
+                <div class="stat-card" style="text-align: center;">
+                    <div style="font-size: 1.5rem; margin-bottom: 8px;">🏗️</div>
+                    <div style="font-weight: 600; margin-bottom: 4px;">Film City Project</div>
+                    <div style="font-size: 0.82rem; color: var(--text-secondary);">Upcoming near Sector 21</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    DTI Project — Land Price Prediction & Investment Analysis © 2026
+</footer>
+
+<script>
+function formatInr(n) {
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(1) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + ' L';
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+
+// Approximate coordinates for sectors (Noida / Greater Noida region)
+const sectorCoords = {
+    'Sector 14A': [28.5810, 77.3255],
+    'Sector 15A': [28.5780, 77.3200],
+    'Sector 44': [28.5700, 77.3350],
+    'Sector 18': [28.5690, 77.3220],
+    'Sector 62': [28.6270, 77.3650],
+    'Sector 75': [28.5750, 77.3900],
+    'Sector 79': [28.5650, 77.3960],
+    'Sector 93': [28.5470, 77.3830],
+    'Sector 94': [28.5440, 77.3730],
+    'Sector 104': [28.5320, 77.3700],
+    'Sector 107': [28.5230, 77.3650],
+    'Sector 128': [28.5100, 77.3750],
+    'Sector 137': [28.5150, 77.3950],
+    'Sector 140A': [28.5050, 77.3870],
+    'Sector 142': [28.5000, 77.3800],
+    'Sector 143B': [28.4980, 77.3760],
+    'Sector 150': [28.4880, 77.3900],
+    'Sector 168': [28.4750, 77.4020],
+    'Alpha 1': [28.4740, 77.5030],
+    'Alpha 2': [28.4700, 77.5080],
+    'Beta 1': [28.4670, 77.5110],
+    'Beta 2': [28.4630, 77.5150],
+    'Gamma 1': [28.4600, 77.5190],
+    'Gamma 2': [28.4560, 77.5220],
+    'Delta 1': [28.4520, 77.5260],
+    'Swarn Nagri': [28.4680, 77.4950],
+    'Knowledge Park V': [28.4550, 77.4900],
+    'Knowledge Park 3': [28.4610, 77.4850],
+    'Pari Chowk': [28.4550, 77.5050],
+    'Noida Extension': [28.5700, 77.4500],
+    'Yamuna Expressway Sec 22D': [28.3600, 77.5550],
+    'Yamuna Expressway Sec 18': [28.3400, 77.5650],
+    'Yamuna Expressway Sec 20': [28.3500, 77.5600],
+    'Ecotech 1': [28.4450, 77.5100],
+    'Ecotech 3': [28.4400, 77.5150],
+    'Ecotech 12': [28.4350, 77.5200],
+    'Sector 16B': [28.4680, 77.5200],
+    'Sector 1': [28.4750, 77.5100],
+    'Chi V': [28.4600, 77.5300],
+    'Omicron 1': [28.4650, 77.5250],
+};
+
+async function initMap() {
+    const res = await fetch('/api/data');
+    const data = await res.json();
+
+    // Count stats
+    const noidaCount = data.filter(d => d.city === 'Noida').length;
+    const gnoidaCount = data.filter(d => d.city === 'Greater Noida').length;
+    document.getElementById('map-total').textContent = data.length;
+    document.getElementById('map-noida').textContent = noidaCount;
+    document.getElementById('map-gnoida').textContent = gnoidaCount;
+
+    // Initialize Leaflet map
+    const map = L.map('leaflet-map', {
+        zoomControl: true,
+        scrollWheelZoom: true,
+    }).setView([28.50, 77.43], 11);
+
+    // Dark tile layer
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        maxZoom: 18,
+    }).addTo(map);
+
+    // Add markers for each sector
+    const maxPrice = Math.max(...data.map(d => d.current_price_sqft));
+
+    data.forEach(d => {
+        const coords = sectorCoords[d.sector];
+        if (!coords) return;
+
+        // Color based on ROI
+        let color;
+        if (d.roi_percent > 70) color = '#10b981';
+        else if (d.roi_percent > 40) color = '#f59e0b';
+        else color = '#ef4444';
+
+        // Radius based on price level
+        const radius = 6 + (d.current_price_sqft / maxPrice) * 14;
+
+        const marker = L.circleMarker(coords, {
+            radius: radius,
+            fillColor: color,
+            color: 'rgba(255,255,255,0.3)',
+            weight: 1,
+            fillOpacity: 0.75,
+        }).addTo(map);
+
+        const popupContent = `
+            <div class="popup-sector">${d.sector}</div>
+            <div class="popup-city">${d.city} • ${d.type} • ${d.area_sqft.toLocaleString()} sqft</div>
+            <div class="popup-price">₹${d.current_price_sqft.toLocaleString('en-IN')}/sqft</div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 10px 0;">
+            <div class="popup-row"><span class="popup-label">Investment</span><span class="popup-val">${formatInr(d.total_investment_current)}</span></div>
+            <div class="popup-row"><span class="popup-label">Value 2031</span><span class="popup-val" style="color:#00d4ff;">${formatInr(d.total_value_2031)}</span></div>
+            <div class="popup-row"><span class="popup-label">Profit</span><span class="popup-val" style="color:#10b981;">${formatInr(d.projected_profit)}</span></div>
+            <div class="popup-row"><span class="popup-label">ROI</span><span class="popup-roi">${d.roi_percent}%</span></div>
+            <div class="popup-row"><span class="popup-label">CAGR (5yr)</span><span class="popup-val">${d.projected_cagr_5yr}%</span></div>
+            <div class="popup-row"><span class="popup-label">Metro</span><span class="popup-val">${d.metro_distance_km} km</span></div>
+            <div class="popup-row"><span class="popup-label">Airport</span><span class="popup-val">${d.airport_distance_km} km</span></div>
+        `;
+
+        marker.bindPopup(popupContent, { maxWidth: 280 });
+
+        marker.on('mouseover', function() { this.openPopup(); });
+    });
+
+    // Add Jewar Airport marker
+    const airportIcon = L.divIcon({
+        html: '<div style="font-size: 24px; text-shadow: 0 2px 8px rgba(0,0,0,0.8);">✈️</div>',
+        className: '',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+    });
+    L.marker([28.1807, 77.5700], { icon: airportIcon })
+        .addTo(map)
+        .bindPopup('<div class="popup-sector">Jewar International Airport</div><div class="popup-city">Major growth catalyst for the region</div>');
+}
+
+initMap();
+</script>
+</body>
+</html>
